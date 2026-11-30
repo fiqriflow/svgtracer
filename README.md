@@ -15,3 +15,22 @@ npm install
 npm run dev
 
 Deploy: Vercel (Node runtime). `sharp`, `potrace`, `@visioncortex/vtracer` dimuat sebagai external package.
+
+## Menu
+- `/` — menu utama (pilih Tracer atau Haluskan)
+- `/tracer` — PNG/JPG ke SVG
+- `/haluskan` — rapikan SVG (halaman statis `public/haluskan.html`, dibuka via iframe)
+
+## Struktur
+- `app/page.tsx` — menu utama
+- `app/tracer/page.tsx`, `app/haluskan/page.tsx` — halaman tiap alat
+- `public/haluskan.html` — alat Haluskan (vanilla JS, mandiri)
+- `app/api/trace/route.ts` — API tracing (pilih engine, atur parameter)
+- `components/Tracer.tsx` — UI upload, slider, preview before/after
+- `lib/trace.ts` — tipe, setting default, upload & fetch klien
+- `lib/layered.ts` — pipeline warna "Halus" + hitam-putih
+- `lib/{quantize,denoise,shapes,curvefit,simplify,objects}.ts` — palet, penghalus, snap elips, fit Bezier, simplifikasi path, grup objek
+- `lib/detail.ts` — engine "Detail" (VTracer)
+
+## Changelog
+Lihat `jurnal.md`.

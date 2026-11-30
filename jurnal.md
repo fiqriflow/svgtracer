@@ -1,0 +1,25 @@
+# Jurnal Perubahan — SVG Tracer
+
+Format: tanggal — jenis (fitur/fix/docs) — file — catatan.
+
+## 2026-11-30 — Baseline
+- docs — `jurnal.md` dibuat; `README.md` jadi acuan struktur
+- Status awal (dari svg.zip):
+  - Stack: Next.js 15, React 19, Tailwind 3, TypeScript, sharp, potrace, @visioncortex/vtracer
+  - API: `POST /api/trace` (Node, maxDuration 60s, batas file 4,2 MB)
+  - Mode: warna (engine `smooth` / `detail` / auto via `flatness`) dan hitam-putih (Potrace)
+  - Pipeline `smooth`: quantize -> denoise -> shapes (snap elips) -> curvefit -> simplify -> objects (grup `<g>` z-index)
+  - Klien: resize otomatis ke 1600 px / 3,5 MB sebelum upload
+
+## 2026-11-30 — Menu utama: Tracer / Haluskan
+- jenis: fitur
+- file: `app/page.tsx` (jadi menu), `app/tracer/page.tsx` (baru, isi halaman lama), `app/haluskan/page.tsx` (baru, iframe), `public/haluskan.html` (baru, dari svg-haluskan.html), `README.md`, `jurnal.md`
+- catatan: halaman awal `/` sekarang pilih alat; Tracer pindah ke `/tracer`; Haluskan di `/haluskan`; tombol "← Menu" di kedua alat
+- README: diupdate ya
+
+## Template entri berikutnya
+### YYYY-MM-DD — judul
+- jenis: fitur | fix | docs
+- file: `path/file`
+- catatan: ...
+- README: diupdate ya/tidak

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>SVG Haluskan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f5f2;--card:#fff;--tx:#1b1b1a;--mut:#6b6b66;--bd:#dcdcd6;--ac:#2f6df6;--acx:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--tx:#ecece8;--mut:#9a9a93;--bd:#3a3a37;--ac:#6b9bff;--acx:#10151f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--card:#212120;--tx:#ecece8;--mut:#9a9a93;--bd:#3a3a37;--ac:#6b9bff;--acx:#10151f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:flex;gap:12px;padding:12px;max-width:1200px;margin:auto;flex-wrap:wrap}
+h1{font-size:18px;margin:0 0 2px}
+#box{flex:1 1 420px;min-height:60vh;max-height:82vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;background-color:#fff;background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,8px 8px;color:#222}
+#box svg{display:block;width:calc(var(--z,100)*1%);max-width:none;height:auto;margin:auto;cursor:pointer}
+.hint{padding:40px 20px;text-align:center;color:#666}
+aside{flex:0 0 300px;max-width:100%;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:2px;font-size:13px}
+label span{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--ac)}
+select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font:inherit}
+textarea{min-height:90px;font:12px monospace}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{flex:1 1 auto;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer;text-align:center}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.mut{color:var(--mut);font-size:12px}
+#stat{font-weight:600}
+input[type=file]{display:none}
+</style></head><body>
+<div class="app">
+<div id="box"></div>
+<aside>
+<div><h1>SVG Haluskan</h1><div class="mut">Rapikan shape SVG yang kasar, bergerigi, atau tidak mulus.</div></div>
+<div class="row"><label class="btn" for="file">Buka SVG</label><input id="file" type="file" accept=".svg,image/svg+xml"><button id="smp">Contoh</button></div>
+<details><summary class="mut">Tempel kode SVG</summary><textarea id="ta" placeholder="&lt;svg ...&gt;"></textarea><button id="ld" style="margin-top:6px;width:100%">Muat</button></details>
+<label>Target<select id="scope"><option value="all">Semua shape</option><option value="sel">Shape terpilih (klik di kanvas)</option></select></label>
+<div id="ctl" style="display:flex;flex-direction:column;gap:10px"></div>
+<label><span>Zoom <b id="vz">100</b>%</span><input id="z" type="range" min="50" max="800" step="10" value="100"></label>
+<div id="stat" class="mut">Belum ada SVG</div>
+<div class="row"><button id="cmp">Tahan: lihat asli</button></div>
+<div class="row"><button id="sp">Pisahkan per shape</button></div>
+<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hl" checked> Lubang tetap menempel ke shape-nya</label>
+<div class="row"><button id="pv">◀</button><button id="nx">▶</button><button id="rm">Hapus shape</button></div>
+<div class="row"><button id="d1">Unduh shape terpilih</button><button id="dz">Unduh semua (.zip)</button></div>
+<div class="mut">Pisahkan: bentuk yang berdiri terpisah jadi shape sendiri walau warnanya sama. Matikan centang kalau lubang juga mau dipisah. Posisi tetap sama saat diunduh.</div>
+<div class="row"><button class="p" id="ok" disabled>Terapkan</button><button id="un" disabled>Undo</button><button id="rs" disabled>Reset</button></div>
+<div class="row"><button id="dl" disabled>Unduh SVG</button><button id="cp" disabled>Salin kode</button></div>
+<div class="mut">Tips: geser slider Haluskan sampai mulus, turunkan Batas sudut jika sudut ikut membulat. Klik Terapkan untuk mengunci hasil, lalu lanjut ke tahap berikutnya.</div>
+</aside></div>
+<script>
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s),box=$('#box');
+const S={smooth:6,tol:1.5,corner:55,prec:2,scope:'all'};
+const st={base:'',orig:'',hist:[],sel:-1,dirty:false,cmp:false,out:''};
+const f=x=>+x.toFixed(S.prec),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function rdp(p,t){if(p.length<3)return p;const a=p[0],b=p[p.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);let m=-1,mi=0;
+for(let i=1;i<p.length-1;i++){const d=l?Math.abs(dy*(p[i][0]-a[0])-dx*(p[i][1]-a[1]))/l:dist(p[i],a);if(d>m){m=d;mi=i}}
+if(m<=t)return[a,b];return rdp(p.slice(0,mi+1),t).slice(0,-1).concat(rdp(p.slice(mi),t))}
+function rdpC(p,t){let j=0,m=0;for(let i=1;i<p.length;i++){const d=dist(p[i],p[0]);if(d>m){m=d;j=i}}
+return rdp(p.slice(0,j+1),t).slice(0,-1).concat(rdp(p.slice(j).concat([p[0]]),t).slice(0,-1))}
+function blur(p,closed){let a=p;for(let k=0;k<S.smooth;k++){const n=a.map(x=>x.slice()),m=a.length;
+for(let i=closed?0:1;i<(closed?m:m-1);i++){const u=a[(i+m-1)%m],v=a[(i+1)%m];n[i]=[(u[0]+2*a[i][0]+v[0])/4,(u[1]+2*a[i][1]+v[1])/4]}a=n}return a}
+function curve(q,closed){const m=q.length;
+if(!closed&&m===2)return 'L'+f(q[1][0])+' '+f(q[1][1]);
+let s='';const g=j=>closed?q[(j%m+m)%m]:q[Math.min(Math.max(j,0),m-1)];
+for(let i=0;i<(closed?m:m-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+s+='C'+[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1]].map(f).join(' ')}
+return s}
+function sub(P,from,len,closed,diag){
+const N=Math.min(3000,Math.max(8,Math.ceil(len/(diag/400)))),tol=S.tol/1000*diag;let pts=[];
+for(let i=0;i<=(closed?N-1:N);i++){const q=P.getPointAtLength(from+len*i/N);pts.push([q.x,q.y])}
+const n=pts.length,k=4,ang=[],at=i=>pts[closed?(i%n+n)%n:Math.min(Math.max(i,0),n-1)];let cs=[];
+for(let i=0;i<n;i++){if(!closed&&(i<k||i>n-1-k)){ang.push(0);continue}
+const a=at(i),b=at(i-k),c=at(i+k),u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-a[0],c[1]-a[1]],l=Math.hypot(...u)*Math.hypot(...v);
+ang.push(l?Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/l)))*57.2958:0)}
+for(let i=0;i<n;i++){if(ang[i]<=S.corner)continue;let ok=true;
+for(let j=-k;j<=k;j++){const x=closed?(i+j+n)%n:i+j;if(x>=0&&x<n&&x!==i&&(ang[x]>ang[i]||(ang[x]===ang[i]&&x<i)))ok=false}
+if(ok)cs.push(i)}
+if(closed&&!cs.length){const b=blur(pts,true);let q=rdpC(b,tol);if(q.length<3)q=b;return 'M'+f(q[0][0])+' '+f(q[0][1])+curve(q,true)+'Z'}
+if(closed){const c0=cs[0];pts=pts.slice(c0).concat(pts.slice(0,c0),[pts[c0]]);cs=cs.map(c=>(c-c0+n)%n).sort((a,b)=>a-b);cs.push(n)}
+else cs=[0,...cs.filter(c=>c>0&&c<n-1),n-1];
+let d='M'+f(pts[0][0])+' '+f(pts[0][1]);
+for(let r=0;r<cs.length-1;r++){let run=pts.slice(cs[r],cs[r+1]+1);if(run.length<2)continue;d+=curve(rdp(blur(run,false),tol),false)}
+return d+(closed?'Z':'')}
+function proc(el,diag){let d=el.getAttribute('d');
+if(el.tagName!=='path'){const p=(el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);d='';
+for(let i=0;i+1<p.length;i+=2)d+=(i?'L':'M')+p[i]+' '+p[i+1];if(el.tagName==='polygon')d+='Z'}
+const subs=(d||'').match(/[Mm][^Mm]*/g);if(!subs)return;
+const P=document.createElementNS(NS,'path');let prev=0,out='';
+subs.forEach((s,i)=>{P.setAttribute('d',subs.slice(0,i+1).join(''));const L=P.getTotalLength(),len=L-prev,from=prev;prev=L;
+if(len<1e-6)return;out+=sub(P,from,len,/[zZ]\s*$/.test(s),diag)});
+if(!out)return;
+if(el.tagName==='path')el.setAttribute('d',out);
+else{const n=document.createElementNS(NS,'path');[...el.attributes].forEach(a=>a.name!=='points'&&n.setAttribute(a.name,a.value));n.setAttribute('d',out);el.replaceWith(n)}}
+function parse(str){const d=new DOMParser().parseFromString(str,'image/svg+xml');return d.documentElement.nodeName==='svg'&&!d.querySelector('parsererror')?d:null}
+function fix(str){const doc=parse(str);if(!doc)return null;const s=doc.documentElement;
+if(!s.getAttribute('viewBox')){const w=parseFloat(s.getAttribute('width')),h=parseFloat(s.getAttribute('height'));
+if(w>0&&h>0)s.setAttribute('viewBox','0 0 '+w+' '+h);
+else{const t=document.createElement('div');t.style.cssText='position:absolute;visibility:hidden';t.innerHTML=str;document.body.appendChild(t);const r=t.querySelector('svg').getBBox();t.remove();s.setAttribute('viewBox',[r.x,r.y,r.width,r.height].join(' '))}}
+return new XMLSerializer().serializeToString(s)}
+const cnt=s=>[...s.querySelectorAll('path,polygon,polyline')].reduce((a,e)=>a+(e.tagName==='path'?((e.getAttribute('d')||'').match(/[a-zA-Z]/g)||[]).length:((e.getAttribute('points')||'').trim().split(/[\s,]+/).length>>1)),0);
+const SH='path,polygon,polyline';
+function render(){
+if(!st.base){box.innerHTML='<p class="hint">Buka file SVG, tempel kodenya, atau klik Contoh.</p>';return}
+const doc=parse(st.base),s=doc.documentElement,vb=s.getAttribute('viewBox').split(/[\s,]+/).map(Number),diag=Math.hypot(vb[2],vb[3]),before=cnt(s);
+if(st.dirty){[...s.querySelectorAll(SH)].forEach((el,i)=>{if(S.scope==='sel'&&i!==st.sel)return;try{proc(el,diag)}catch(e){console.error(e)}})}
+const after=cnt(s);st.out=new XMLSerializer().serializeToString(s);
+box.innerHTML=st.cmp?st.base:st.out;
+const v=box.querySelector('svg');v.removeAttribute('width');v.removeAttribute('height');
+if(st.sel>=0){const e=[...v.querySelectorAll(SH)][st.sel];if(e)e.style.filter='drop-shadow(0 0 2px #e0f)'}
+$('#stat').textContent='Node: '+before+' → '+after+' · '+s.querySelectorAll(SH).length+' shape'+(S.scope==='sel'?(st.sel>=0?' · terpilih #'+(st.sel+1):' · pilih shape dulu'):'');
+$('#ok').disabled=!st.dirty;$('#un').disabled=!st.hist.length;
+['rs','dl','cp'].forEach(i=>$('#'+i).disabled=false)}
+let tm;const sched=()=>{clearTimeout(tm);tm=setTimeout(render,50)};
+const C=[['smooth','Haluskan (iterasi)',0,40,1],['tol','Sederhanakan node',0,10,.1],['corner','Batas sudut tajam (°), 180 = bulatkan semua',20,180,1],['prec','Desimal',0,4,1]];
+C.forEach(([k,l,a,b,s])=>{const r=document.createElement('label');
+r.innerHTML='<span>'+l+' <b id="v_'+k+'">'+S[k]+'</b></span><input type="range" min="'+a+'" max="'+b+'" step="'+s+'" value="'+S[k]+'">';
+r.querySelector('input').oninput=e=>{S[k]=+e.target.value;$('#v_'+k).textContent=S[k];st.dirty=true;sched()};$('#ctl').append(r)});
+$('#scope').onchange=e=>{S.scope=e.target.value;sched()};
+$('#z').oninput=e=>{box.style.setProperty('--z',e.target.value);$('#vz').textContent=e.target.value};
+box.onclick=e=>{const el=e.target.closest&&e.target.closest(SH);if(!el||!box.contains(el)){st.sel=-1}else st.sel=[...box.querySelectorAll('svg '+SH)].indexOf(el);
+if(st.sel>=0&&S.scope==='all'&&e.detail>1){}render()};
+function load(str){const x=fix(str);if(!x){alert('SVG tidak valid');return}st.orig=st.base=x;st.hist=[];st.sel=-1;st.dirty=false;render()}
+$('#file').onchange=e=>{const fl=e.target.files[0];if(fl)fl.text().then(load)};
+$('#ld').onclick=()=>load($('#ta').value);
+box.ondragover=e=>e.preventDefault();box.ondrop=e=>{e.preventDefault();const fl=e.dataTransfer.files[0];if(fl)fl.text().then(load)};
+function sample(){let a='',b='';
+for(let i=0;i<110;i++){const t=i/110*6.2832,r=75+Math.sin(t*3)*14+(Math.random()-.5)*6;a+=(i?'L':'M')+(120+Math.cos(t)*r).toFixed(1)+' '+(120+Math.sin(t)*r).toFixed(1)}
+[[260,30,440,30],[440,30,440,210],[440,210,260,210],[260,210,260,30]].forEach(([x1,y1,x2,y2],j)=>{for(let i=0;i<24;i++){const t=i/24,x=x1+(x2-x1)*t+(Math.random()-.5)*3,y=y1+(y2-y1)*t+(Math.random()-.5)*3;b+=(j+i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}});
+return '<svg xmlns="'+NS+'" viewBox="0 0 480 240"><path d="'+a+'Z" fill="#4f8cff" stroke="#123" stroke-width="2"/><path d="'+b+'Z" fill="#ffb84f" stroke="#123" stroke-width="2"/></svg>'}
+$('#smp').onclick=()=>load(sample());
+$('#ok').onclick=()=>{if(!st.dirty)return;st.hist.push(st.base);st.base=st.out;st.dirty=false;render()};
+$('#un').onclick=()=>{if(st.hist.length){st.base=st.hist.pop();st.dirty=false;render()}};
+$('#rs').onclick=()=>{st.base=st.orig;st.hist=[];st.dirty=false;render()};
+const hold=v=>()=>{st.cmp=v;render()};const c=$('#cmp');c.onpointerdown=hold(true);c.onpointerup=c.onpointerleave=c.onpointercancel=hold(false);
+$('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([st.out],{type:'image/svg+xml'}));a.download='hasil-halus.svg';a.click()};
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(st.out)}catch(e){const t=document.createElement('textarea');t.value=st.out;document.body.append(t);t.select();document.execCommand('copy');t.remove()}$('#cp').textContent='Tersalin';setTimeout(()=>$('#cp').textContent='Salin kode',1200)};
+const NUM='([-+]?(?:\\d*\\.\\d+|\\d+\\.?)(?:[eE][-+]?\\d+)?)',RE=new RegExp('^[Mm]\\s*'+NUM+'[\\s,]*'+NUM),ser=d=>new XMLSerializer().serializeToString(d);
+function pip(p,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+const area=p=>{let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]}return Math.abs(s/2)};
+function group(r){r.forEach(o=>o.a=area(o.pts));
+r.forEach(o=>{o.par=null;let best=1/0;r.forEach(c=>{if(c!==o&&c.a>o.a&&c.a<best&&pip(o.pts[0],c.pts)){best=c.a;o.par=c}})});
+const dep=o=>o.par?1+dep(o.par):0;r.forEach(o=>o.dp=dep(o));
+return r.filter(o=>o.dp%2===0).map(o=>[o.d,...r.filter(h=>h.dp%2===1&&h.par===o).map(h=>h.d)].join(''))}
+function splitD(d,keep){const subs=d.match(/[Mm][^Mm]*/g)||[];if(subs.length<2)return null;
+const P=document.createElementNS(NS,'path'),res=[];let cur=[0,0],pl=0;
+subs.forEach((s,i)=>{const m=s.match(RE);if(!m)return;let x=+m[1],y=+m[2];if(s[0]==='m'&&i>0){x+=cur[0];y+=cur[1]}
+P.setAttribute('d',subs.slice(0,i+1).join(''));const L=P.getTotalLength(),has=L-pl>1e-9,from=pl;pl=L;
+if(/[zZ]\s*$/.test(s)||!has)cur=[x,y];else{const q=P.getPointAtLength(L);cur=[q.x,q.y]}
+if(has){const pts=[];for(let k=0;k<48;k++){const q=P.getPointAtLength(from+(L-from)*k/48);pts.push([q.x,q.y])}res.push({d:'M'+x+' '+y+s.slice(m[0].length),pts})}});
+if(res.length<2)return null;
+const o=keep?group(res):res.map(r=>r.d);return o.length>1?o:null}
+function commit(str){st.hist.push(st.base);st.base=str;st.dirty=false;st.sel=-1;render()}
+function need(){if(!st.base){alert('Buka SVG dulu');return false}return true}
+$('#sp').onclick=()=>{if(!need())return;if(S.scope==='sel'&&st.sel<0){alert('Pilih shape dulu (klik di kanvas)');return}
+const d=parse(st.out),s=d.documentElement;let n=0;
+[...s.querySelectorAll(SH)].forEach((el,i)=>{if(el.tagName!=='path'||(S.scope==='sel'&&i!==st.sel))return;const r=splitD(el.getAttribute('d')||'',$('#hl').checked);if(!r)return;
+el.replaceWith(...r.map((x,k)=>{const p=el.cloneNode(false);p.setAttribute('d',x);if(k)p.removeAttribute('id');return p}));n++});
+if(!n){alert('Tidak ada compound path yang bisa dipisah');return}commit(ser(s))};
+const nav=v=>()=>{if(!need())return;const N=box.querySelectorAll('svg '+SH).length;if(!N)return;st.sel=st.sel<0?(v>0?0:N-1):((st.sel+v)%N+N)%N;render()};
+$('#nx').onclick=nav(1);$('#pv').onclick=nav(-1);
+$('#rm').onclick=()=>{if(!need())return;if(st.sel<0){alert('Pilih shape dulu');return}const d=parse(st.out),s=d.documentElement;const e=[...s.querySelectorAll(SH)][st.sel];if(e){e.remove();commit(ser(s))}};
+function only(i){const s=parse(st.out).documentElement;[...s.querySelectorAll(SH)].forEach((e,j)=>j!==i&&e.remove());return ser(s)}
+function dlb(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}
+$('#d1').onclick=()=>{if(!need())return;if(st.sel<0){alert('Pilih shape dulu');return}dlb(new Blob([only(st.sel)],{type:'image/svg+xml'}),'shape-'+(st.sel+1)+'.svg')};
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=-1;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return(c^-1)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+files.forEach(({name,data})=>{const n=enc.encode(name),c=crc(data);
+const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,n.length,true);parts.push(h,n,data);
+const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint32(16,c,true);e.setUint32(20,data.length,true);e.setUint32(24,data.length,true);e.setUint16(28,n.length,true);e.setUint32(42,off,true);cd.push(e,n);off+=30+n.length+data.length});
+let cs=0;cd.forEach(x=>cs+=x.byteLength);const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+return new Blob([...parts,...cd,z],{type:'application/zip'})}
+$('#dz').onclick=()=>{if(!need())return;const N=parse(st.out).documentElement.querySelectorAll(SH).length;if(!N)return;const enc=new TextEncoder(),fl=[];
+for(let i=0;i<N;i++)fl.push({name:'shape-'+String(i+1).padStart(3,'0')+'.svg',data:enc.encode(only(i))});dlb(zip(fl),'shapes.zip')};
+render();
+</script></body></html>
