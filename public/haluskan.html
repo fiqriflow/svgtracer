@@ -49,7 +49,7 @@ input[type=file]{display:none}
 </aside></div>
 <script>
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s),box=$('#box');
-const S={smooth:6,tol:1.5,corner:55,prec:2,scope:'all'};
+const S={smooth:6,tol:1.5,corner:55,prec:2,scope:'all',auto:true,dev:3};
 const st={base:'',orig:'',hist:[],sel:-1,dirty:false,cmp:false,out:''};
 const f=x=>+x.toFixed(S.prec),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function rdp(p,t){if(p.length<3)return p;const a=p[0],b=p[p.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);let m=-1,mi=0;
@@ -65,6 +65,20 @@ let s='';const g=j=>closed?q[(j%m+m)%m]:q[Math.min(Math.max(j,0),m-1)];
 for(let i=0;i<(closed?m:m-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
 s+='C'+[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1]].map(f).join(' ')}
 return s}
+function qOf(b,closed,tol){let q=closed?rdpC(b,tol):rdp(b,tol);if(closed&&q.length<3)q=b;return q}
+function bez(q,closed,per){const m=q.length,g=j=>closed?q[(j%m+m)%m]:q[Math.min(Math.max(j,0),m-1)],o=[];
+for(let i=0;i<(closed?m:m-1);i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),
+c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+for(let k=0;k<per;k++){const t=k/per,u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;o.push([a*p1[0]+b*c1[0]+c*c2[0]+d*p2[0],a*p1[1]+b*c1[1]+c*c2[1]+d*p2[1]])}}
+if(!closed)o.push(q[m-1]);return o}
+function dseg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function dev(b,q,closed){const sp=bez(q,closed,10),n=sp.length,st=Math.max(1,Math.ceil(b.length/200));let mx=0;
+for(let i=0;i<b.length;i+=st){let m=1/0;for(let j=0;j<(closed?n:n-1);j++){const d=dseg(b[i],sp[j],sp[(j+1)%n]);if(d<m)m=d}if(m>mx)mx=m}return mx}
+function fit(b,closed,tol,diag){if(!S.auto)return qOf(b,closed,tol);
+const lim=S.dev/1000*diag;let lo=0,hi=diag*0.03;
+if(dev(b,qOf(b,closed,hi),closed)<=lim)return qOf(b,closed,hi);
+for(let i=0;i<9;i++){const mid=(lo+hi)/2;if(dev(b,qOf(b,closed,mid),closed)<=lim)lo=mid;else hi=mid}
+return qOf(b,closed,lo)}
 function sub(P,from,len,closed,diag){
 const N=Math.min(3000,Math.max(8,Math.ceil(len/(diag/400)))),tol=S.tol/1000*diag;let pts=[];
 for(let i=0;i<=(closed?N-1:N);i++){const q=P.getPointAtLength(from+len*i/N);pts.push([q.x,q.y])}
@@ -75,11 +89,11 @@ ang.push(l?Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/l)))*57.2958:0
 for(let i=0;i<n;i++){if(ang[i]<=S.corner)continue;let ok=true;
 for(let j=-k;j<=k;j++){const x=closed?(i+j+n)%n:i+j;if(x>=0&&x<n&&x!==i&&(ang[x]>ang[i]||(ang[x]===ang[i]&&x<i)))ok=false}
 if(ok)cs.push(i)}
-if(closed&&!cs.length){const b=blur(pts,true);let q=rdpC(b,tol);if(q.length<3)q=b;return 'M'+f(q[0][0])+' '+f(q[0][1])+curve(q,true)+'Z'}
+if(closed&&!cs.length){const b=blur(pts,true),q=fit(b,true,tol,diag);return 'M'+f(q[0][0])+' '+f(q[0][1])+curve(q,true)+'Z'}
 if(closed){const c0=cs[0];pts=pts.slice(c0).concat(pts.slice(0,c0),[pts[c0]]);cs=cs.map(c=>(c-c0+n)%n).sort((a,b)=>a-b);cs.push(n)}
 else cs=[0,...cs.filter(c=>c>0&&c<n-1),n-1];
 let d='M'+f(pts[0][0])+' '+f(pts[0][1]);
-for(let r=0;r<cs.length-1;r++){let run=pts.slice(cs[r],cs[r+1]+1);if(run.length<2)continue;d+=curve(rdp(blur(run,false),tol),false)}
+for(let r=0;r<cs.length-1;r++){let run=pts.slice(cs[r],cs[r+1]+1);if(run.length<2)continue;const b=blur(run,false);d+=curve(fit(b,false,tol,diag),false)}
 return d+(closed?'Z':'')}
 function proc(el,diag){let d=el.getAttribute('d');
 if(el.tagName!=='path'){const p=(el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);d='';
@@ -114,7 +128,14 @@ let tm;const sched=()=>{clearTimeout(tm);tm=setTimeout(render,50)};
 const C=[['smooth','Haluskan (iterasi)',0,40,1],['tol','Sederhanakan node',0,10,.1],['corner','Batas sudut tajam (°), 180 = bulatkan semua',20,180,1],['prec','Desimal',0,4,1]];
 C.forEach(([k,l,a,b,s])=>{const r=document.createElement('label');
 r.innerHTML='<span>'+l+' <b id="v_'+k+'">'+S[k]+'</b></span><input type="range" min="'+a+'" max="'+b+'" step="'+s+'" value="'+S[k]+'">';
-r.querySelector('input').oninput=e=>{S[k]=+e.target.value;$('#v_'+k).textContent=S[k];st.dirty=true;sched()};$('#ctl').append(r)});
+r.querySelector('input').oninput=e=>{S[k]=+e.target.value;$('#v_'+k).textContent=S[k];st.dirty=true;sched()};r.id='c_'+k;$('#ctl').append(r)});
+const ar=document.createElement('label');ar.style.cssText='flex-direction:row;align-items:center;gap:6px';
+ar.innerHTML='<input type="checkbox" id="auto" checked> Auto sederhanakan node';$('#ctl').prepend(ar);
+const dv=document.createElement('label');dv.id='c_dev';
+dv.innerHTML='<span>Toleransi bentuk (‰) <b id="v_dev">'+S.dev+'</b></span><input type="range" min="0.5" max="15" step="0.1" value="'+S.dev+'"><span class="mut">Kecil = mirip asli, node lebih banyak. Besar = node paling sedikit.</span>';
+dv.querySelector('input').oninput=e=>{S.dev=+e.target.value;$('#v_dev').textContent=S.dev;st.dirty=true;sched()};ar.after(dv);
+const modeUI=()=>{$('#c_dev').style.display=S.auto?'':'none';$('#c_tol').style.display=S.auto?'none':''};
+$('#auto').onchange=e=>{S.auto=e.target.checked;modeUI();st.dirty=true;sched()};modeUI();
 $('#scope').onchange=e=>{S.scope=e.target.value;sched()};
 $('#z').oninput=e=>{box.style.setProperty('--z',e.target.value);$('#vz').textContent=e.target.value};
 box.onclick=e=>{const el=e.target.closest&&e.target.closest(SH);if(!el||!box.contains(el)){st.sel=-1}else st.sel=[...box.querySelectorAll('svg '+SH)].indexOf(el);

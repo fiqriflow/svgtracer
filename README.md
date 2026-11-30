@@ -21,6 +21,9 @@ Deploy: Vercel (Node runtime). `sharp`, `potrace`, `@visioncortex/vtracer` dimua
 - `/tracer` — PNG/JPG ke SVG
 - `/haluskan` — rapikan SVG (halaman statis `public/haluskan.html`, dibuka via iframe)
 
+### Haluskan: auto sederhanakan node
+Aktif default. Atur "Toleransi bentuk (‰ diagonal)": kecil = mirip asli, besar = node paling sedikit. Matikan centang untuk slider manual.
+
 ## Struktur
 - `app/page.tsx` — menu utama
 - `app/tracer/page.tsx`, `app/haluskan/page.tsx` — halaman tiap alat

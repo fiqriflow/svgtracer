@@ -17,6 +17,12 @@ Format: tanggal — jenis (fitur/fix/docs) — file — catatan.
 - catatan: halaman awal `/` sekarang pilih alat; Tracer pindah ke `/tracer`; Haluskan di `/haluskan`; tombol "← Menu" di kedua alat
 - README: diupdate ya
 
+## 2026-11-30 — Haluskan: auto sederhanakan node
+- jenis: fitur
+- file: `public/haluskan.html`, `README.md`, `jurnal.md`
+- catatan: centang "Auto sederhanakan node" (default aktif) + slider "Toleransi bentuk (‰)"; tiap kurva dicari toleransi RDP terbesar yang deviasinya <= batas (binary search, 9 iterasi). Slider manual "Sederhanakan node" disembunyikan saat auto aktif. Tes noisy circle: 99 → 21 → 8 node (tol 0,5 / 3 / 10 ‰)
+- README: diupdate ya
+
 ## Template entri berikutnya
 ### YYYY-MM-DD — judul
 - jenis: fitur | fix | docs
