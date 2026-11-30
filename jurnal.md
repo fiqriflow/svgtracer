@@ -23,6 +23,18 @@ Format: tanggal — jenis (fitur/fix/docs) — file — catatan.
 - catatan: centang "Auto sederhanakan node" (default aktif) + slider "Toleransi bentuk (‰)"; tiap kurva dicari toleransi RDP terbesar yang deviasinya <= batas (binary search, 9 iterasi). Slider manual "Sederhanakan node" disembunyikan saat auto aktif. Tes noisy circle: 99 → 21 → 8 node (tol 0,5 / 3 / 10 ‰)
 - README: diupdate ya
 
+## 2026-11-30 — Fix: cache iframe Haluskan
+- jenis: fix
+- file: `app/haluskan/page.tsx`, `jurnal.md`
+- catatan: iframe pakai `/haluskan.html?v=2` agar browser tidak memakai versi lama (fitur auto node tidak muncul). Naikkan angka `v` tiap haluskan.html berubah
+- README: tidak berubah
+
+## 2026-11-30 — Haluskan: tombol "Pisah jadi shape tunggal"
+- jenis: fitur
+- file: `public/haluskan.html`, `app/haluskan/page.tsx` (cache `v=3`), `jurnal.md`
+- catatan: tombol baru di samping "Pisahkan per shape"; memecah SEMUA subpath (lubang ikut jadi shape sendiri), tanpa menempelkan lubang ke induknya. Tombol lama tetap mengikuti centang "Lubang tetap menempel"
+- README: tidak berubah
+
 ## Template entri berikutnya
 ### YYYY-MM-DD — judul
 - jenis: fitur | fix | docs

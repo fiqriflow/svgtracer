@@ -10,7 +10,7 @@ export default function HaluskanPage() {
           ← Menu
         </Link>
       </div>
-      <iframe src="/haluskan.html" title="SVG Haluskan" className="w-full flex-1 border-0" />
+      <iframe src="/haluskan.html?v=3" title="SVG Haluskan" className="w-full flex-1 border-0" />
     </main>
   );
 }

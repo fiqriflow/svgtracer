@@ -38,11 +38,11 @@ input[type=file]{display:none}
 <label><span>Zoom <b id="vz">100</b>%</span><input id="z" type="range" min="50" max="800" step="10" value="100"></label>
 <div id="stat" class="mut">Belum ada SVG</div>
 <div class="row"><button id="cmp">Tahan: lihat asli</button></div>
-<div class="row"><button id="sp">Pisahkan per shape</button></div>
+<div class="row"><button id="sp">Pisahkan per shape</button><button id="sp1">Pisah jadi shape tunggal</button></div>
 <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="hl" checked> Lubang tetap menempel ke shape-nya</label>
 <div class="row"><button id="pv">◀</button><button id="nx">▶</button><button id="rm">Hapus shape</button></div>
 <div class="row"><button id="d1">Unduh shape terpilih</button><button id="dz">Unduh semua (.zip)</button></div>
-<div class="mut">Pisahkan: bentuk yang berdiri terpisah jadi shape sendiri walau warnanya sama. Matikan centang kalau lubang juga mau dipisah. Posisi tetap sama saat diunduh.</div>
+<div class="mut">Shape tunggal: setiap subpath (termasuk lubang) jadi shape sendiri. Pisahkan: bentuk yang berdiri terpisah jadi shape sendiri walau warnanya sama. Matikan centang kalau lubang juga mau dipisah. Posisi tetap sama saat diunduh.</div>
 <div class="row"><button class="p" id="ok" disabled>Terapkan</button><button id="un" disabled>Undo</button><button id="rs" disabled>Reset</button></div>
 <div class="row"><button id="dl" disabled>Unduh SVG</button><button id="cp" disabled>Salin kode</button></div>
 <div class="mut">Tips: geser slider Haluskan sampai mulus, turunkan Batas sudut jika sudut ikut membulat. Klik Terapkan untuk mengunci hasil, lalu lanjut ke tahap berikutnya.</div>
@@ -172,11 +172,12 @@ if(res.length<2)return null;
 const o=keep?group(res):res.map(r=>r.d);return o.length>1?o:null}
 function commit(str){st.hist.push(st.base);st.base=str;st.dirty=false;st.sel=-1;render()}
 function need(){if(!st.base){alert('Buka SVG dulu');return false}return true}
-$('#sp').onclick=()=>{if(!need())return;if(S.scope==='sel'&&st.sel<0){alert('Pilih shape dulu (klik di kanvas)');return}
+const splitRun=ko=>{if(!need())return;if(S.scope==='sel'&&st.sel<0){alert('Pilih shape dulu (klik di kanvas)');return}
 const d=parse(st.out),s=d.documentElement;let n=0;
-[...s.querySelectorAll(SH)].forEach((el,i)=>{if(el.tagName!=='path'||(S.scope==='sel'&&i!==st.sel))return;const r=splitD(el.getAttribute('d')||'',$('#hl').checked);if(!r)return;
+[...s.querySelectorAll(SH)].forEach((el,i)=>{if(el.tagName!=='path'||(S.scope==='sel'&&i!==st.sel))return;const r=splitD(el.getAttribute('d')||'',ko===undefined?$('#hl').checked:ko);if(!r)return;
 el.replaceWith(...r.map((x,k)=>{const p=el.cloneNode(false);p.setAttribute('d',x);if(k)p.removeAttribute('id');return p}));n++});
 if(!n){alert('Tidak ada compound path yang bisa dipisah');return}commit(ser(s))};
+$('#sp').onclick=()=>splitRun();$('#sp1').onclick=()=>splitRun(false);
 const nav=v=>()=>{if(!need())return;const N=box.querySelectorAll('svg '+SH).length;if(!N)return;st.sel=st.sel<0?(v>0?0:N-1):((st.sel+v)%N+N)%N;render()};
 $('#nx').onclick=nav(1);$('#pv').onclick=nav(-1);
 $('#rm').onclick=()=>{if(!need())return;if(st.sel<0){alert('Pilih shape dulu');return}const d=parse(st.out),s=d.documentElement;const e=[...s.querySelectorAll(SH)][st.sel];if(e){e.remove();commit(ser(s))}};
