@@ -325,41 +325,6 @@ export default function Tracer() {
                   </span>
                 </label>
               )}
-              <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                <input type="checkbox" checked={settings.finish} onChange={(e) => set("finish", e.target.checked)} />
-                <span>
-                  <span className="font-medium">Finishing satu proses</span>
-                  <span className="text-mute"> — sederhanakan node tanpa mengubah bentuk, kontur mulus, lalu pisah tiap shape jadi path tunggal</span>
-                </span>
-              </label>
-              {settings.finish && (
-                <>
-                  <div>
-                    <label htmlFor="nodeTol" className="flex items-baseline justify-between text-sm font-medium">
-                      <span>Toleransi bentuk (‰)</span>
-                      <span className="tabular-nums text-mute">{settings.nodeTol}</span>
-                    </label>
-                    <input
-                      id="nodeTol"
-                      type="range"
-                      min={0.3}
-                      max={10}
-                      step={0.1}
-                      value={settings.nodeTol}
-                      onChange={(e) => set("nodeTol", Number(e.target.value))}
-                      className="mt-1 w-full"
-                    />
-                    <p className="text-xs text-mute">Kecil = mirip asli. Besar = node paling sedikit.</p>
-                  </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={settings.keepHoles} onChange={(e) => set("keepHoles", e.target.checked)} />
-                    <span>
-                      <span className="font-medium">Lubang tetap menempel</span>
-                      <span className="text-mute"> — matikan agar lubang jadi shape sendiri (tampilan bisa berubah)</span>
-                    </span>
-                  </label>
-                </>
-              )}
               {SLIDERS.filter((sl) => sl.modes.includes(settings.mode)).map((sl) => (
                 <div key={sl.key}>
                   <label htmlFor={sl.key} className="flex items-baseline justify-between text-sm font-medium">

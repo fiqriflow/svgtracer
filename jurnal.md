@@ -35,17 +35,11 @@ Format: tanggal — jenis (fitur/fix/docs) — file — catatan.
 - catatan: tombol baru di samping "Pisahkan per shape"; memecah SEMUA subpath (lubang ikut jadi shape sendiri), tanpa menempelkan lubang ke induknya. Tombol lama tetap mengikuti centang "Lubang tetap menempel"
 - README: tidak berubah
 
-## 2026-12-03 — Tracer: finishing satu proses
-- jenis: fitur
-- file: `lib/split.ts` (baru), `lib/layered.ts`, `lib/trace.ts`, `app/api/trace/route.ts`, `components/Tracer.tsx`, `README.md`, `jurnal.md`
-- catatan: satu klik tracing -> sederhanakan node (`simplifyTag`, toleransi `nodeTol` ‰ diagonal, default 1,5) -> kontur mulus (curvefit + taubin) -> pisah per shape tunggal (`splitPathTag`). Default `finish=true`. Opsi `keepHoles` (default true): lubang menempel ke induknya supaya tampilan identik; kalau dimatikan lubang jadi shape sendiri dan tampilan bisa berubah (hole terisi warna induk). Tes gambar noisy: 165 -> 143 node, 6 -> 16 path, selisih render 64 px; toleransi 4‰ -> 112 node. Elips/lingkaran hasil snap tetap `<circle>/<ellipse>/<rect>`
-- README: diupdate ya
-
-## 2026-12-03 — Patokan pohon natal: bersihkan bercak & bulan sabit di bola
+## 2026-12-03 — Revert: kembali ke kode awal
 - jenis: fix
-- file: `lib/split.ts`, `lib/layered.ts`, `app/api/trace/route.ts`, `patokan/pohon-natal.png` (baru), `patokan/pohon-natal.svg` (baru), `README.md`, `jurnal.md`
-- catatan: PNG pohon natal dari user dijadikan patokan kualitas (disimpan 1600 px, sama seperti yang dikirim klien). Temuan & perbaikan: (1) bulan sabit gelap di tepi bola hiasan = lubang lapisan bawah (hasil sederhanakan kurva) tidak pas dengan `<circle>` hasil snap -> `dropCoveredHoles` membuang lubang yang tertutup circle/ellipse di atasnya (hanya jika circle digambar sesudah path, pusat & luas hampir sama); (2) bercak/sliver sisa bayangan gradasi -> `splitD(minThick)` membuang subpath tipis (< 0,35% sisi gambar) dan bercak kecil agak tebal (< 2,5x itu dan luas < 150x kuadratnya); route mengirim `sliver`. Hasil patokan: 9 path, 298 node (sebelum: 26 path / 398 node dengan bercak). Selisih bentuk tampak nol di bola; masih ada: tonjolan kecil di sudut kanan-bawah batang, takik di ujung kiri tingkat tengah, dan lidah gelap tipis di batas tingkat (lapisan dasar yang menyelip "under")
-- README: diupdate ya
+- file: `components/Tracer.tsx`, `lib/trace.ts`, `lib/layered.ts`, `app/api/trace/route.ts`, `README.md`, `jurnal.md`; hapus `lib/split.ts` dan folder `patokan/`
+- catatan: finishing satu proses dibatalkan, semua file dikembalikan ke versi svg.zip awal
+- README: dikembalikan ke versi awal
 
 ## Template entri berikutnya
 ### YYYY-MM-DD — judul

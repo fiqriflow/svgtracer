@@ -4,7 +4,6 @@ import { assignPalette, buildPalette, refinePalette, softAssign } from "./quanti
 import { edgeSmooth } from "./denoise";
 import { ellipseTag, snapEllipses } from "./shapes";
 import { simplifyTag } from "./simplify";
-import { dropCoveredHoles, splitPathTag } from "./split";
 import { traceField } from "./curvefit";
 import { extensionMask, groupObjects, dilateMask } from "./objects";
 
@@ -49,12 +48,6 @@ export type LayeredOptions = {
   objects?: boolean;
   /** Toleransi penyederhanaan kurva (px resolusi upscale): gabung segmen mulus, buang gelombang/simpul berlebih. 0 = mati */
   fit?: number;
-  /** Finishing satu proses: sederhanakan node (toleransi `fit`) lalu pisah tiap shape jadi path tunggal */
-  finish?: boolean;
-  /** Saat finish: lubang tetap menempel ke shape induknya (tampilan identik). false = lubang jadi shape sendiri */
-  keepHoles?: boolean;
-  /** Saat finish: buang bentuk/lubang yang lebih tipis dari ini (px resolusi upscale): bercak gradasi & halo */
-  sliver?: number;
 };
 
 const loadTrace = (buf: Buffer, params: Record<string, unknown>) =>
@@ -614,14 +607,7 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
         win: 3 + 1.2 * o.scale,
         smooth: o.curveSmooth ?? 6,
       });
-      if (d) {
-        let tag = `<path d="${d}" fill="${color}" fill-rule="evenodd" stroke="none"/>`;
-        if (o.finish) {
-          tag = simplifyTag(tag, o.fit ?? 0, false);
-          tag = splitPathTag(tag, o.keepHoles !== false, o.sliver ?? 0);
-        }
-        out += tag;
-      }
+      if (d) out += `<path d="${d}" fill="${color}" fill-rule="evenodd" stroke="none"/>`;
     } else {
       const png = await sharp(blurred, { raw: { width: w, height: h, channels: 1 } })
         .toColourspace("b-w")
@@ -676,8 +662,7 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
       }
       if (inner) svgLayers += `<g id="layer-${String(g.z + 1).padStart(2, "0")}-${g.name}" data-name="${g.name}">${inner}</g>`;
     }
-    const body = o.finish ? dropCoveredHoles(svgLayers) : svgLayers;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${svgLayers}</svg>`;
   }
 
   for (let r = 0; r < ranked.length; r++) {
@@ -704,14 +689,13 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
     paths += await emit(field, hex(ranked[r]));
   }
 
-  const body = o.finish ? dropCoveredHoles(paths) : paths;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${paths}</svg>`;
 }
 
 /** Hitam-putih: satu lapisan Potrace dari gambar grayscale yang dihaluskan */
 export async function traceBlackWhite(
   input: Buffer,
-  o: { scale: number; blur: number; turd: number; opt: number; threshold: number; fit?: number; finish?: boolean; keepHoles?: boolean },
+  o: { scale: number; blur: number; turd: number; opt: number; threshold: number; fit?: number },
 ): Promise<string> {
   const meta = await sharp(input).metadata();
   const W0 = meta.width ?? 0;
@@ -734,7 +718,5 @@ export async function traceBlackWhite(
     alphaMax: 1,
     optCurve: true,
   });
-  let tag = simplifyTag(p.getPathTag("#000000"), o.fit ?? 0, true);
-  if (o.finish) tag = splitPathTag(tag, o.keepHoles !== false);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W0}" height="${H0}" viewBox="0 0 ${w} ${h}">${tag}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W0}" height="${H0}" viewBox="0 0 ${w} ${h}">${simplifyTag(p.getPathTag("#000000"), o.fit ?? 0, true)}</svg>`;
 }
