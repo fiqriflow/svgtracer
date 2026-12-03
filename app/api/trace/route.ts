@@ -44,6 +44,13 @@ export async function POST(req: Request) {
     // Mode warna: toleransi lebih longgar (gabung kurva lebih panjang -> tanpa gelombang)
     const fitColor = smooth > 0 ? (0.8 + 0.2 * smooth) * scale : 0;
 
+    // Finishing satu proses (default aktif): sederhanakan node tanpa ubah bentuk + pisah shape tunggal
+    const finish = s.finish !== false;
+    const keepHoles = s.keepHoles !== false;
+    const nodeTol = clamp(s.nodeTol, 0.3, 10, 1.5); // ‰ diagonal
+    const diagPx = Math.hypot(meta.width ?? 0, meta.height ?? 0) * scale;
+    const finishFit = (nodeTol / 1000) * diagPx;
+
     let svg: string;
     let engine: "smooth" | "detail" | "bw";
     if (s.mode === "bw") {
@@ -53,7 +60,9 @@ export async function POST(req: Request) {
         blur: scale * (0.4 + 0.4 * smooth),
         turd: speckles * Math.round(scale * 2),
         opt: 0.4,
-        fit,
+        fit: finish ? finishFit : fit,
+        finish,
+        keepHoles,
         threshold: Math.round(clamp(s.threshold, 20, 235, 128)),
       });
     } else {
@@ -73,7 +82,9 @@ export async function POST(req: Request) {
           // kurva Potrace: makin tinggi "haluskan" makin sedikit simpul & sudut makin lembut
           opt: 0.5 + 0.1 * smooth,
           alphaMax: 1 + 0.04 * smooth,
-          fit: fitColor,
+          fit: finish ? finishFit : fitColor,
+          finish,
+          keepHoles,
           // bentuk bulat/lonjong dijadikan lingkaran/elips sempurna (default aktif)
           snap: s.snap !== false,
           // susun per objek (badan, baju, rambut, ...) sebagai grup <g> berurutan z-index

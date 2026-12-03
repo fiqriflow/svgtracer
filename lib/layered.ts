@@ -4,6 +4,7 @@ import { assignPalette, buildPalette, refinePalette, softAssign } from "./quanti
 import { edgeSmooth } from "./denoise";
 import { ellipseTag, snapEllipses } from "./shapes";
 import { simplifyTag } from "./simplify";
+import { splitPathTag } from "./split";
 import { traceField } from "./curvefit";
 import { extensionMask, groupObjects, dilateMask } from "./objects";
 
@@ -48,6 +49,10 @@ export type LayeredOptions = {
   objects?: boolean;
   /** Toleransi penyederhanaan kurva (px resolusi upscale): gabung segmen mulus, buang gelombang/simpul berlebih. 0 = mati */
   fit?: number;
+  /** Finishing satu proses: sederhanakan node (toleransi `fit`) lalu pisah tiap shape jadi path tunggal */
+  finish?: boolean;
+  /** Saat finish: lubang tetap menempel ke shape induknya (tampilan identik). false = lubang jadi shape sendiri */
+  keepHoles?: boolean;
 };
 
 const loadTrace = (buf: Buffer, params: Record<string, unknown>) =>
@@ -607,7 +612,14 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
         win: 3 + 1.2 * o.scale,
         smooth: o.curveSmooth ?? 6,
       });
-      if (d) out += `<path d="${d}" fill="${color}" fill-rule="evenodd" stroke="none"/>`;
+      if (d) {
+        let tag = `<path d="${d}" fill="${color}" fill-rule="evenodd" stroke="none"/>`;
+        if (o.finish) {
+          tag = simplifyTag(tag, o.fit ?? 0, false);
+          tag = splitPathTag(tag, o.keepHoles !== false);
+        }
+        out += tag;
+      }
     } else {
       const png = await sharp(blurred, { raw: { width: w, height: h, channels: 1 } })
         .toColourspace("b-w")
@@ -695,7 +707,7 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
 /** Hitam-putih: satu lapisan Potrace dari gambar grayscale yang dihaluskan */
 export async function traceBlackWhite(
   input: Buffer,
-  o: { scale: number; blur: number; turd: number; opt: number; threshold: number; fit?: number },
+  o: { scale: number; blur: number; turd: number; opt: number; threshold: number; fit?: number; finish?: boolean; keepHoles?: boolean },
 ): Promise<string> {
   const meta = await sharp(input).metadata();
   const W0 = meta.width ?? 0;
@@ -718,5 +730,7 @@ export async function traceBlackWhite(
     alphaMax: 1,
     optCurve: true,
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W0}" height="${H0}" viewBox="0 0 ${w} ${h}">${simplifyTag(p.getPathTag("#000000"), o.fit ?? 0, true)}</svg>`;
+  let tag = simplifyTag(p.getPathTag("#000000"), o.fit ?? 0, true);
+  if (o.finish) tag = splitPathTag(tag, o.keepHoles !== false);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W0}" height="${H0}" viewBox="0 0 ${w} ${h}">${tag}</svg>`;
 }

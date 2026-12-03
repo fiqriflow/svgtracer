@@ -35,6 +35,12 @@ Format: tanggal — jenis (fitur/fix/docs) — file — catatan.
 - catatan: tombol baru di samping "Pisahkan per shape"; memecah SEMUA subpath (lubang ikut jadi shape sendiri), tanpa menempelkan lubang ke induknya. Tombol lama tetap mengikuti centang "Lubang tetap menempel"
 - README: tidak berubah
 
+## 2026-12-03 — Tracer: finishing satu proses
+- jenis: fitur
+- file: `lib/split.ts` (baru), `lib/layered.ts`, `lib/trace.ts`, `app/api/trace/route.ts`, `components/Tracer.tsx`, `README.md`, `jurnal.md`
+- catatan: satu klik tracing -> sederhanakan node (`simplifyTag`, toleransi `nodeTol` ‰ diagonal, default 1,5) -> kontur mulus (curvefit + taubin) -> pisah per shape tunggal (`splitPathTag`). Default `finish=true`. Opsi `keepHoles` (default true): lubang menempel ke induknya supaya tampilan identik; kalau dimatikan lubang jadi shape sendiri dan tampilan bisa berubah (hole terisi warna induk). Tes gambar noisy: 165 -> 143 node, 6 -> 16 path, selisih render 64 px; toleransi 4‰ -> 112 node. Elips/lingkaran hasil snap tetap `<circle>/<ellipse>/<rect>`
+- README: diupdate ya
+
 ## Template entri berikutnya
 ### YYYY-MM-DD — judul
 - jenis: fitur | fix | docs

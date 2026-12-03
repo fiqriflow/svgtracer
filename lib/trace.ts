@@ -17,6 +17,12 @@ export type TraceSettings = {
   snap: boolean;
   /** Susun hasil per objek (grup <g> berurutan z-index: latar, badan, baju, rambut, ...) (mode warna, metode Halus) */
   layers: boolean;
+  /** Finishing satu proses: sederhanakan node tanpa ubah bentuk + pisah tiap shape jadi path tunggal */
+  finish: boolean;
+  /** Toleransi bentuk saat sederhanakan node (‰ diagonal): kecil = mirip asli, besar = node paling sedikit */
+  nodeTol: number;
+  /** Lubang tetap menempel ke shape induknya (tampilan identik); matikan agar lubang jadi shape sendiri */
+  keepHoles: boolean;
 };
 
 /** Preset awal: karakter/maskot flat minimalis tanpa gradasi (metode Halus, 24 warna) */
@@ -29,6 +35,9 @@ export const DEFAULT_SETTINGS: TraceSettings = {
   threshold: 128,
   snap: true,
   layers: true,
+  finish: true,
+  nodeTol: 1.5,
+  keepHoles: true,
 };
 
 export type TraceResult = { svg: string; bytes: number; paths: number; engine: string };
