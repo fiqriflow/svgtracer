@@ -50,6 +50,8 @@ export async function POST(req: Request) {
     const nodeTol = clamp(s.nodeTol, 0.3, 10, 1.5); // ‰ diagonal
     const diagPx = Math.hypot(meta.width ?? 0, meta.height ?? 0) * scale;
     const finishFit = (nodeTol / 1000) * diagPx;
+    // Bercak/sliver tipis (sisa bayangan gradasi, halo di tepi) dibuang; ketebalan ~0,35% sisi gambar
+    const sliver = 0.0035 * Math.sqrt((meta.width ?? 0) * (meta.height ?? 0)) * scale;
 
     let svg: string;
     let engine: "smooth" | "detail" | "bw";
@@ -85,6 +87,7 @@ export async function POST(req: Request) {
           fit: finish ? finishFit : fitColor,
           finish,
           keepHoles,
+          sliver,
           // bentuk bulat/lonjong dijadikan lingkaran/elips sempurna (default aktif)
           snap: s.snap !== false,
           // susun per objek (badan, baju, rambut, ...) sebagai grup <g> berurutan z-index

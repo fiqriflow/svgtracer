@@ -41,6 +41,12 @@ Format: tanggal — jenis (fitur/fix/docs) — file — catatan.
 - catatan: satu klik tracing -> sederhanakan node (`simplifyTag`, toleransi `nodeTol` ‰ diagonal, default 1,5) -> kontur mulus (curvefit + taubin) -> pisah per shape tunggal (`splitPathTag`). Default `finish=true`. Opsi `keepHoles` (default true): lubang menempel ke induknya supaya tampilan identik; kalau dimatikan lubang jadi shape sendiri dan tampilan bisa berubah (hole terisi warna induk). Tes gambar noisy: 165 -> 143 node, 6 -> 16 path, selisih render 64 px; toleransi 4‰ -> 112 node. Elips/lingkaran hasil snap tetap `<circle>/<ellipse>/<rect>`
 - README: diupdate ya
 
+## 2026-12-03 — Patokan pohon natal: bersihkan bercak & bulan sabit di bola
+- jenis: fix
+- file: `lib/split.ts`, `lib/layered.ts`, `app/api/trace/route.ts`, `patokan/pohon-natal.png` (baru), `patokan/pohon-natal.svg` (baru), `README.md`, `jurnal.md`
+- catatan: PNG pohon natal dari user dijadikan patokan kualitas (disimpan 1600 px, sama seperti yang dikirim klien). Temuan & perbaikan: (1) bulan sabit gelap di tepi bola hiasan = lubang lapisan bawah (hasil sederhanakan kurva) tidak pas dengan `<circle>` hasil snap -> `dropCoveredHoles` membuang lubang yang tertutup circle/ellipse di atasnya (hanya jika circle digambar sesudah path, pusat & luas hampir sama); (2) bercak/sliver sisa bayangan gradasi -> `splitD(minThick)` membuang subpath tipis (< 0,35% sisi gambar) dan bercak kecil agak tebal (< 2,5x itu dan luas < 150x kuadratnya); route mengirim `sliver`. Hasil patokan: 9 path, 298 node (sebelum: 26 path / 398 node dengan bercak). Selisih bentuk tampak nol di bola; masih ada: tonjolan kecil di sudut kanan-bawah batang, takik di ujung kiri tingkat tengah, dan lidah gelap tipis di batas tingkat (lapisan dasar yang menyelip "under")
+- README: diupdate ya
+
 ## Template entri berikutnya
 ### YYYY-MM-DD — judul
 - jenis: fitur | fix | docs

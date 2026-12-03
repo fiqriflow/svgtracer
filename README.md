@@ -38,5 +38,8 @@ Aktif default. Atur "Toleransi bentuk (‰ diagonal)": kecil = mirip asli, besar
 - `lib/split.ts` — pisah compound path jadi shape tunggal (string, tanpa DOM; lubang bisa menempel ke induknya)
 - `lib/detail.ts` — engine "Detail" (VTracer)
 
+## Patokan kualitas
+`patokan/pohon-natal.png` = gambar acuan; `patokan/pohon-natal.svg` = hasil yang dianggap bagus (bola bersih tanpa bulan sabit, tanpa bercak bayangan, bentuk mulus). Bandingkan hasil baru dengan file ini setiap mengubah pipeline.
+
 ## Changelog
 Lihat `jurnal.md`.

@@ -4,7 +4,7 @@ import { assignPalette, buildPalette, refinePalette, softAssign } from "./quanti
 import { edgeSmooth } from "./denoise";
 import { ellipseTag, snapEllipses } from "./shapes";
 import { simplifyTag } from "./simplify";
-import { splitPathTag } from "./split";
+import { dropCoveredHoles, splitPathTag } from "./split";
 import { traceField } from "./curvefit";
 import { extensionMask, groupObjects, dilateMask } from "./objects";
 
@@ -53,6 +53,8 @@ export type LayeredOptions = {
   finish?: boolean;
   /** Saat finish: lubang tetap menempel ke shape induknya (tampilan identik). false = lubang jadi shape sendiri */
   keepHoles?: boolean;
+  /** Saat finish: buang bentuk/lubang yang lebih tipis dari ini (px resolusi upscale): bercak gradasi & halo */
+  sliver?: number;
 };
 
 const loadTrace = (buf: Buffer, params: Record<string, unknown>) =>
@@ -616,7 +618,7 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
         let tag = `<path d="${d}" fill="${color}" fill-rule="evenodd" stroke="none"/>`;
         if (o.finish) {
           tag = simplifyTag(tag, o.fit ?? 0, false);
-          tag = splitPathTag(tag, o.keepHoles !== false);
+          tag = splitPathTag(tag, o.keepHoles !== false, o.sliver ?? 0);
         }
         out += tag;
       }
@@ -674,7 +676,8 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
       }
       if (inner) svgLayers += `<g id="layer-${String(g.z + 1).padStart(2, "0")}-${g.name}" data-name="${g.name}">${inner}</g>`;
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${svgLayers}</svg>`;
+    const body = o.finish ? dropCoveredHoles(svgLayers) : svgLayers;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
   }
 
   for (let r = 0; r < ranked.length; r++) {
@@ -701,7 +704,8 @@ export async function traceLayered(input: Buffer, o: LayeredOptions): Promise<st
     paths += await emit(field, hex(ranked[r]));
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${paths}</svg>`;
+  const body = o.finish ? dropCoveredHoles(paths) : paths;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 }
 
 /** Hitam-putih: satu lapisan Potrace dari gambar grayscale yang dihaluskan */
